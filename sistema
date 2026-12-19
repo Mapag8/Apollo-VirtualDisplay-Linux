@@ -1,0 +1,42 @@
+#!/usr/bin/bash
+set -euo pipefail
+export PATH=/usr/bin
+cd -- "$(dirname -- "$0")"
+[[ $EUID == 0 && ${SUDO_UID:-} =~ ^[1-9][0-9]*$ ]] || { echo 'Usá ./instalar como usuario de KDE.'; exit 1; }
+units=/etc/systemd/system
+backend=/usr/local/lib/apollo-vdisplay
+if [[ -f $units/apollo-vdisplay.socket ]] && ! grep -Fxq "SocketUser=$SUDO_UID" "$units/apollo-vdisplay.socket"; then
+    echo 'Hay una instalación de otro usuario. No la modifico.'
+    exit 1
+fi
+if systemctl list-units --state=active,activating --no-legend 'apollo-vdisplay@*.service' | grep -q apollo-vdisplay; then
+    echo 'Hay una conexión activa. Cerrá primero la sesión virtual.'
+    exit 1
+fi
+case "$1" in
+    instalar)
+        /usr/bin/python3 -ISB -c 'import runpy; print("Conector libre:", runpy.run_path("drm.py")["available"]()[1].name)'
+        install -d -m 0755 -o root -g root "$backend"
+        install -m 0644 -o root -g root drm.py "$backend/drm.py"
+        if [[ -f hardware.json ]]; then
+            install -m 0644 -o root -g root hardware.json "$backend/hardware.json"
+        else
+            rm -f "$backend/hardware.json"
+        fi
+        install -m 0644 -o root -g root apollo-vdisplay@.service "$units/"
+        sed "s/@UID@/$SUDO_UID/g" apollo-vdisplay.socket | install -m 0644 -o root -g root /dev/stdin "$units/apollo-vdisplay.socket"
+        systemctl daemon-reload
+        systemd-analyze verify --man=no "$units/apollo-vdisplay.socket" "$units/apollo-vdisplay@.service"
+        systemctl enable --now apollo-vdisplay.socket
+        ;;
+    quitar)
+        if [[ -f $units/apollo-vdisplay.socket ]]; then
+            systemctl disable --now apollo-vdisplay.socket
+        fi
+        rm -f "$units/apollo-vdisplay.socket" "$units/apollo-vdisplay@.service" "$backend/drm.py"
+        rm -f "$backend/hardware.json"
+        if [[ -d $backend ]]; then rmdir "$backend"; fi
+        systemctl daemon-reload
+        ;;
+    *) exit 2 ;;
+esac

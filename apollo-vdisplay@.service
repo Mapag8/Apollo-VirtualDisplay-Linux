@@ -1,0 +1,22 @@
+[Unit]
+Description=Virtual DRM connector for Apollo
+After=sys-kernel-debug.mount
+
+[Service]
+ExecStart=/usr/bin/python3 -ISB /usr/local/lib/apollo-vdisplay/drm.py
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+TimeoutStopSec=10
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectHome=yes
+ProtectSystem=full
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077

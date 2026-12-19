@@ -1,0 +1,13 @@
+[Unit]
+Description=Acceso local al monitor virtual de Apollo
+
+[Socket]
+ListenStream=/run/apollo-vdisplay.sock
+SocketUser=@UID@
+SocketMode=0600
+Accept=yes
+MaxConnections=1
+RemoveOnStop=yes
+
+[Install]
+WantedBy=sockets.target

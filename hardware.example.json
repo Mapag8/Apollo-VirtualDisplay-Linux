@@ -1,0 +1,5 @@
+{
+  "driver": "amdgpu",
+  "card": "auto",
+  "ports": ["DP-1", "DP-3"]
+}
